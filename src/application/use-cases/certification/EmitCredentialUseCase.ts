@@ -14,7 +14,7 @@ import { defaultCycle } from '../../../domain/value-objects/CertificationIdentit
 import { TemplateCompatibilityService } from '../../../domain/services/TemplateCompatibilityService';
 import { IAcademicProgressRepository } from '../../../domain/repositories/IAcademicProgressRepository';
 import { EligibilityService } from '../../../domain/services/EligibilityService';
-import { certificateStudent, courseCompletionDate, formatCompletionMonthYear } from '../../../domain/services/CertificatePresentationService';
+import { certificateStudent, certificateEmissionDate, courseCompletionDate, formatCompletionMonthYear } from '../../../domain/services/CertificatePresentationService';
 
 export interface EmitCredentialInput {
   studentId: string;
@@ -165,7 +165,7 @@ export class EmitCredentialUseCase {
         },
         credential: {
           title: course.name,
-          emissionDate: completionDate?.toISOString(),
+          emissionDate: completionDate ? certificateEmissionDate(completionDate, course) : undefined,
           emitter: course.emitterOrganization,
           tags: isTest ? [...course.deliveryConfig.tags, 'internal-visual-test'] : course.deliveryConfig.tags,
         },

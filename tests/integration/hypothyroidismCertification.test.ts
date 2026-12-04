@@ -30,7 +30,7 @@ describe('Hipotiroidismo rules', () => {
     expect(result.totalEmitted).toBe(1);
     expect(d.pok.emissions[0].receiver).toEqual({ email: 'student@example.test', firstName: 'María José', lastName: 'Pérez-Gómez' });
     expect(d.pok.emissions[0].customParameters).toEqual({ 'full-name': 'María José Pérez-Gómez', 'date-field': 'diciembre de 2026' });
-    expect(d.pok.emissions[0].credential.emissionDate).toBe('2027-01-01T04:30:00.000Z');
+    expect(d.pok.emissions[0].credential.emissionDate).toBe('2026-12-31T12:00:00.000Z');
     expect(d.pok.emissions[0].pageId).toBe('merck-page');
     await c.useCases.runSynchronization.execute({ simulation: false, syncStudents: false });
     expect(d.pok.emissions).toHaveLength(1);
@@ -83,7 +83,7 @@ describe('Hipotiroidismo rules', () => {
     await c.useCases.syncEnrollments.execute((await d.courses.findById('hypo'))!);
     const student = await d.students.findByLearnWorldsUserId('user');
     await c.useCases.emitCredential.execute({ studentId: student!.id, courseConfigId: 'hypo', testEmission: true, testCompletionDate: '2026-12-12T17:00:00Z' });
-    expect(d.pok.emissions[0].credential.emissionDate).toBe('2026-12-12T17:00:00.000Z');
+    expect(d.pok.emissions[0].credential.emissionDate).toBe('2026-12-12T12:00:00.000Z');
     expect(d.pok.emissions[0].customParameters).toEqual({});
   });
   it('fails closed when assessment history is inaccessible', async () => {
@@ -107,7 +107,7 @@ describe('Hipotiroidismo rules', () => {
     d.pok.templates.set('hypo-template', { id: 'hypo-template', name: 'Hipotiroidismo', fields: [] });
     const run = await c.useCases.runSynchronization.execute({ simulation: false, syncStudents: false });
     expect(run.totalEmitted).toBe(1);
-    expect(d.pok.emissions[0].credential.emissionDate).toBe('2027-01-01T04:30:00.000Z');
+    expect(d.pok.emissions[0].credential.emissionDate).toBe('2026-12-31T12:00:00.000Z');
     expect(d.pok.emissions[0].customParameters).toEqual({});
     expect(d.pok.emissions[0].pageId).toBe('merck-page');
   });

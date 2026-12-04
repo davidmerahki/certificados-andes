@@ -6,9 +6,21 @@ import { ValidationError } from '../errors/DomainError';
 
 export function certificateStudent(student: Student, course: CourseConfig): Student {
   if (course.deliveryConfig.nameFormat !== 'title_case') return student;
-  const titleCase = (name: string) => name.toLocaleLowerCase('es-CO')
-    .replace(/\p{L}[\p{L}\p{M}]*/gu, word => word[0].toLocaleUpperCase('es-CO') + word.slice(1));
+  const connectors = new Set(['de', 'del', 'la', 'las', 'los', 'y']);
+  const titleCase = (name: string) => name.normalize('NFC').trim().replace(/\s+/gu, ' ').toLocaleLowerCase('es-CO')
+    .replace(/\p{L}[\p{L}\p{M}]*/gu, word => connectors.has(word) ? word : word[0].toLocaleUpperCase('es-CO') + word.slice(1));
   return Student.reconstitute({ ...student.toProps(), firstName: titleCase(student.firstName), lastName: titleCase(student.lastName) });
+}
+
+/** POK prints a calendar date; anchor the school's local date so UTC cannot shift it. */
+export function certificateEmissionDate(date: Date, course: CourseConfig): string {
+  if (!Number.isFinite(date.getTime())) throw new ValidationError('Invalid completion date');
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    timeZone: course.deliveryConfig.completionTimeZone ?? 'America/Bogota',
+  }).formatToParts(date);
+  const value = (type: string) => parts.find(p => p.type === type)!.value;
+  return `${value('year')}-${value('month')}-${value('day')}T12:00:00.000Z`;
 }
 
 export function completionMonthYear(progress: AcademicProgress | null, course: CourseConfig): string | undefined {
