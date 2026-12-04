@@ -12,11 +12,21 @@ export function certificateStudent(student: Student, course: CourseConfig): Stud
 }
 
 export function completionMonthYear(progress: AcademicProgress | null, course: CourseConfig): string | undefined {
+  const date = courseCompletionDate(progress, course);
+  return date ? formatCompletionMonthYear(date, course) : undefined;
+}
+
+export function courseCompletionDate(progress: AcademicProgress | null, course: CourseConfig): Date | undefined {
   if (!course.deliveryConfig.completionDateField) return undefined;
   const required = course.completionRequirements.requiredAssessments;
   const date = progress && required
     ? assessmentCompletionDate(progress.assessments, required.unitIds, required.minScorePercent) : null;
   if (!date) throw new ValidationError('Missing verified date of the final required assessment pass');
+  return date;
+}
+
+export function formatCompletionMonthYear(date: Date, course: CourseConfig): string {
+  if (!Number.isFinite(date.getTime())) throw new ValidationError('Invalid completion date');
   return new Intl.DateTimeFormat('es-CO', {
     month: 'long', year: 'numeric', timeZone: course.deliveryConfig.completionTimeZone ?? 'America/Bogota',
   }).format(date);

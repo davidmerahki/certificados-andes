@@ -65,7 +65,7 @@ export class PokHttpClient implements IPokClient {
         emissionType: 'pok',
         skipAcceptance: false,
         dateFormat: 'dd/MM/yyyy',
-        emissionDate: new Date().toISOString(),
+        emissionDate: request.credential.emissionDate ?? new Date().toISOString(),
       },
       receiver: {
         email: request.receiver.email,

@@ -30,6 +30,7 @@ describe('Hipotiroidismo rules', () => {
     expect(result.totalEmitted).toBe(1);
     expect(d.pok.emissions[0].receiver).toEqual({ email: 'student@example.test', firstName: 'María José', lastName: 'Pérez-Gómez' });
     expect(d.pok.emissions[0].customParameters).toEqual({ 'full-name': 'María José Pérez-Gómez', 'date-field': 'diciembre de 2026' });
+    expect(d.pok.emissions[0].credential.emissionDate).toBe('2027-01-01T04:30:00.000Z');
     await c.useCases.runSynchronization.execute({ simulation: false, syncStudents: false });
     expect(d.pok.emissions).toHaveLength(1);
     const student = await d.students.findByLearnWorldsUserId('user');
@@ -57,6 +58,32 @@ describe('Hipotiroidismo rules', () => {
     const student = await d.students.findByLearnWorldsUserId('user');
     await c.useCases.emitCredential.execute({ studentId: student!.id, courseConfigId: 'hypo', testEmission: true });
     expect(d.pok.emissions).toHaveLength(1);
+  });
+  it('allows the requested sample date only for the configured internal recipient without modifying academic evidence', async () => {
+    const { d, c } = await setup('ruth@merahki.ai', 5);
+    await c.useCases.runSynchronization.execute({ simulation: false, syncStudents: false });
+    const student = await d.students.findByLearnWorldsUserId('user');
+    await c.useCases.emitCredential.execute({ studentId: student!.id, courseConfigId: 'hypo', testEmission: true, testCompletionDate: '2026-12-12T17:00:00Z' });
+    expect(d.pok.emissions[0].customParameters!['date-field']).toBe('diciembre de 2026');
+    expect(d.pok.emissions[0].credential.tags).toContain('internal-visual-test');
+    const evidence = await d.progress.findByStudentAndCourse(student!.id, 'hypo');
+    expect(evidence!.assessments.filter(a => a.completed)).toHaveLength(5);
+  });
+  it('rejects a manual sample date for real participants', async () => {
+    const { d, c } = await setup();
+    await c.useCases.syncEnrollments.execute((await d.courses.findById('hypo'))!);
+    const student = await d.students.findByLearnWorldsUserId('user');
+    await expect(c.useCases.emitCredential.execute({ studentId: student!.id, courseConfigId: 'hypo', testCompletionDate: '2026-12-12T17:00:00Z' })).rejects.toThrow('only for the configured test recipient');
+    expect(d.pok.emissions).toHaveLength(0);
+  });
+  it('can send the internal visual test using POK built-in date while month-year customization is pending', async () => {
+    const { d, c } = await setup('ruth@merahki.ai', 5);
+    d.pok.templates.set('hypo-template', { id: 'hypo-template', name: 'Hipotiroidismo', fields: [] });
+    await c.useCases.syncEnrollments.execute((await d.courses.findById('hypo'))!);
+    const student = await d.students.findByLearnWorldsUserId('user');
+    await c.useCases.emitCredential.execute({ studentId: student!.id, courseConfigId: 'hypo', testEmission: true, testCompletionDate: '2026-12-12T17:00:00Z' });
+    expect(d.pok.emissions[0].credential.emissionDate).toBe('2026-12-12T17:00:00.000Z');
+    expect(d.pok.emissions[0].customParameters).toEqual({});
   });
   it('fails closed when assessment history is inaccessible', async () => {
     const { d, c } = await setup();

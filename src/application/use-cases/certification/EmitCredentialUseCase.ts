@@ -14,7 +14,7 @@ import { defaultCycle } from '../../../domain/value-objects/CertificationIdentit
 import { TemplateCompatibilityService } from '../../../domain/services/TemplateCompatibilityService';
 import { IAcademicProgressRepository } from '../../../domain/repositories/IAcademicProgressRepository';
 import { EligibilityService } from '../../../domain/services/EligibilityService';
-import { certificateStudent, completionMonthYear } from '../../../domain/services/CertificatePresentationService';
+import { certificateStudent, courseCompletionDate, formatCompletionMonthYear } from '../../../domain/services/CertificatePresentationService';
 
 export interface EmitCredentialInput {
   studentId: string;
@@ -24,6 +24,8 @@ export interface EmitCredentialInput {
   simulation?: boolean;
   /** Admin-only explicit exception for the configured internal visual-test recipient. */
   testEmission?: boolean;
+  /** Explicit sample date, accepted only for the configured internal test recipient. */
+  testCompletionDate?: string;
 }
 
 export class EmitCredentialUseCase {
@@ -53,6 +55,7 @@ export class EmitCredentialUseCase {
     const isTest = input.testEmission === true &&
       student.email === course.deliveryConfig.testRecipientEmail?.trim().toLowerCase();
     if (input.testEmission && !isTest) throw new ValidationError('Test recipient is not configured for this course');
+    if (input.testCompletionDate && !isTest) throw new ValidationError('A sample date is allowed only for the configured test recipient');
     if (course.completionRequirements.requiredAssessments?.useBestAttempt && !isTest) {
       if (!academicProgress) throw new ValidationError('Verified academic progress is required');
       const eligibility = new EligibilityService().evaluate({ student, progress: academicProgress, course });
@@ -65,7 +68,9 @@ export class EmitCredentialUseCase {
       }
     }
     const recipient = certificateStudent(student, course);
-    const monthYear = completionMonthYear(academicProgress, course);
+    const completionDate = isTest && input.testCompletionDate
+      ? new Date(input.testCompletionDate) : courseCompletionDate(academicProgress, course);
+    const monthYear = completionDate ? formatCompletionMonthYear(completionDate, course) : undefined;
 
     let cert = await this.certifications.findByIdentity(
       student.id,
@@ -133,10 +138,12 @@ export class EmitCredentialUseCase {
         // This field is populated exclusively from LearnWorlds assessment dates.
         if (course.deliveryConfig.completionDateField && monthYear) {
           const field = template.fields.find(f => f.id === course.deliveryConfig.completionDateField);
-          if (!field) throw new ValidationError('Completion date field is missing from the POK template');
-          compat.availableMappings[field.id] = monthYear;
-          compat.missingFields = compat.missingFields.filter(label => label !== field.label);
-          compat.compatible = compat.missingFields.length === 0;
+          if (!field && !(isTest && input.testCompletionDate)) throw new ValidationError('Completion date field is missing from the POK template');
+          if (field) {
+            compat.availableMappings[field.id] = monthYear;
+            compat.missingFields = compat.missingFields.filter(label => label !== field.label);
+            compat.compatible = compat.missingFields.length === 0;
+          }
         }
         if (!compat.compatible) {
           throw new ValidationError(
@@ -157,8 +164,9 @@ export class EmitCredentialUseCase {
         },
         credential: {
           title: course.name,
+          emissionDate: completionDate?.toISOString(),
           emitter: course.emitterOrganization,
-          tags: course.deliveryConfig.tags,
+          tags: isTest ? [...course.deliveryConfig.tags, 'internal-visual-test'] : course.deliveryConfig.tags,
         },
         customParameters,
         idempotencyKey: cert.idempotencyKey,

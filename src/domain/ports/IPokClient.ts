@@ -9,6 +9,7 @@ export interface PokEmitRequest {
   };
   credential: {
     title: string;
+    emissionDate?: string;
     emitter?: string;
     tags?: string[];
   };

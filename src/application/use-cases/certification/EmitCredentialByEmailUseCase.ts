@@ -11,6 +11,7 @@ export interface EmitCredentialByEmailInput {
   certificationCycle?: string;
   simulation?: boolean;
   testEmission?: boolean;
+  testCompletionDate?: string;
 }
 
 export class EmitCredentialByEmailUseCase {
@@ -52,6 +53,7 @@ export class EmitCredentialByEmailUseCase {
       certificationCycle: input.certificationCycle,
       simulation: input.simulation,
       testEmission: input.testEmission,
+      testCompletionDate: input.testCompletionDate,
     });
   }
 }

@@ -13,6 +13,7 @@ export class CertificationController {
         certificationCycle: req.body.certificationCycle,
         simulation: req.body.simulation,
         testEmission: req.body.testEmission === true,
+        testCompletionDate: req.body.testCompletionDate,
       });
       res.status(201).json({ success: true, data: serializeCertification(cert) });
     } catch (e) {
@@ -29,6 +30,7 @@ export class CertificationController {
         certificationCycle: req.body.certificationCycle,
         simulation: req.body.simulation === true,
         testEmission: req.body.testEmission === true,
+        testCompletionDate: req.body.testCompletionDate,
       });
       res.status(201).json({ success: true, data: serializeCertification(cert) });
     } catch (e) {
