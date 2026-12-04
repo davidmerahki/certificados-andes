@@ -42,6 +42,7 @@ export interface CourseConfigDocument extends Omit<Document, '_id'> {
   syncConfig: {
     includeInNightlySync: boolean;
     batchSize?: number;
+    schedule?: 'nightly' | 'weekly_friday';
   };
   activatedAt?: Date;
   configVersion: number;
@@ -98,6 +99,7 @@ const CourseConfigSchema = new Schema<CourseConfigDocument>(
       allowManualNewCycle: { type: Boolean, default: true },
     },
     syncConfig: {
+      schedule: { type: String, enum: ['nightly', 'weekly_friday'] },
       includeInNightlySync: { type: Boolean, default: true },
       batchSize: Number,
     },

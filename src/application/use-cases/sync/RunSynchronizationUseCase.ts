@@ -19,6 +19,7 @@ export interface RunSynchronizationInput {
   syncStudents?: boolean;
   certificationCycle?: string;
   concurrency?: number;
+  schedule?: 'nightly' | 'weekly_friday';
 }
 
 /**
@@ -59,7 +60,10 @@ export class RunSynchronizationUseCase {
         await this.syncStudents.execute();
       }
 
-      const targetCourses = await this.resolveCourses(input.courseConfigId);
+      const resolvedCourses = await this.resolveCourses(input.courseConfigId);
+      const targetCourses = input.schedule
+        ? resolvedCourses.filter(course => (course.syncConfig.schedule ?? 'nightly') === input.schedule)
+        : resolvedCourses;
       const concurrency = input.concurrency ?? 3;
       await this.processCoursesInBatches(
         targetCourses,

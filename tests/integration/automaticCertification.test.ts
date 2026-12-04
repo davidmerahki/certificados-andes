@@ -21,6 +21,31 @@ async function setup() {
 }
 afterEach(()=>vi.unstubAllEnvs());
 describe('Automatic certification recovery',()=>{
+ it('keeps weekly courses out of the nightly run and emits them once through the protected Friday endpoint',async()=>{
+  vi.stubEnv('CRON_SECRET','test-cron-secret');
+  const {d,c}=await setup();
+  const weekly=CourseConfig.create({id:'weekly',learnWorldsCourseId:'lw-weekly',name:'Weekly Course',pokTemplateId:'template',syncConfig:{includeInNightlySync:true,schedule:'weekly_friday'}});
+  weekly.activate();await d.courses.save(weekly);
+  d.learnWorlds.courseUsers.set('lw-weekly',[{id:'user',email:'student@example.test',firstName:'First',lastName:'Last'}]);
+  d.learnWorlds.progressByUser.get('user')!.push({courseId:'lw-weekly',userId:'user',progressRate:100,status:'completed',completedUnits:8,totalUnits:8});
+  const app=createApp(c);
+  expect((await request(app).get('/api/cron/sync-weekly')).status).toBe(401);
+  const nightly=await request(app).get('/api/cron/sync').set('Authorization','Bearer test-cron-secret');
+  expect(nightly.body.data.totalEmitted).toBe(1);
+  expect(d.pok.emissions.map(r=>r.credential.title)).toEqual(['Course']);
+  const friday=await request(app).get('/api/cron/sync-weekly').set('Authorization','Bearer test-cron-secret');
+  expect(friday.status).toBe(202);expect(friday.body.data.totalEmitted).toBe(1);
+  expect(d.pok.emissions.map(r=>r.credential.title)).toEqual(['Course','Weekly Course']);
+  await request(app).get('/api/cron/sync-weekly').set('Authorization','Bearer test-cron-secret');
+  expect(d.pok.emissions).toHaveLength(2);
+ });
+ it('does not emit a weekly course awaiting approval',async()=>{
+  const {d,c}=await setup();
+  const course=await d.courses.findById('course');
+  course!.updateConfiguration({syncConfig:{includeInNightlySync:false,schedule:'weekly_friday'}});await d.courses.save(course!);
+  const run=await c.useCases.runSynchronization.execute({schedule:'weekly_friday',simulation:false,syncStudents:false});
+  expect(run.totalEmitted).toBe(0);expect(d.pok.emissions).toHaveLength(0);
+ });
  it('authenticates the Vercel cron secret and skips unrelated school users',async()=>{
   vi.stubEnv('CRON_SECRET','test-cron-secret');const {d,c}=await setup();
   const globalSync=vi.spyOn(d.learnWorlds,'listUsers').mockRejectedValue(new Error('unrelated school sync failed'));

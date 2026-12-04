@@ -20,6 +20,7 @@ import { ValidationError, InvariantViolationError } from '../errors/DomainError'
 export interface SyncConfig {
   includeInNightlySync: boolean;
   batchSize?: number;
+  schedule?: 'nightly' | 'weekly_friday';
 }
 
 export interface CourseConfigProps {

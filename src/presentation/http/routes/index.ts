@@ -17,7 +17,7 @@ export function createApiRouter(container: ApplicationContainer): Router {
    * Vercel Cron entrypoint (schedule in vercel.json).
    * Auth: Authorization Bearer CRON_SECRET, or x-api-key ADMIN_API_KEY.
    */
-  router.get('/cron/sync', async (req, res, next) => {
+  router.get(['/cron/sync', '/cron/sync-weekly'], async (req, res, next) => {
     try {
       const cronSecret = process.env.CRON_SECRET;
       const authHeader = req.header('authorization') ?? '';
@@ -38,6 +38,7 @@ export function createApiRouter(container: ApplicationContainer): Router {
       }
 
       const run = await container.useCases.runSynchronization.execute({
+        schedule: req.path === '/cron/sync-weekly' ? 'weekly_friday' : 'nightly',
         simulation: container.config.sync.simulationMode,
         // Course sync imports its own members; unrelated school users must not block it.
         syncStudents: false,

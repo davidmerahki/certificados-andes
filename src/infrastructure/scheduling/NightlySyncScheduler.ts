@@ -8,6 +8,7 @@ import { ILogger } from '../../domain/ports/ILogger';
  */
 export class NightlySyncScheduler {
   private task: cron.ScheduledTask | null = null;
+  private weeklyTask: cron.ScheduledTask | null = null;
 
   constructor(
     private readonly runSynchronization: RunSynchronizationUseCase,
@@ -29,6 +30,8 @@ export class NightlySyncScheduler {
       this.logger.info('Nightly sync triggered by scheduler');
       try {
         const run = await this.runSynchronization.execute({
+          schedule: 'nightly',
+          syncStudents: false,
           simulation: this.simulationMode,
           concurrency: this.concurrency,
         });
@@ -41,7 +44,18 @@ export class NightlySyncScheduler {
           error: e instanceof Error ? e.message : String(e),
         });
       }
-    });
+    }, { timezone: 'America/Bogota' });
+
+    this.weeklyTask = cron.schedule('0 17 * * 5', async () => {
+      try {
+        await this.runSynchronization.execute({
+          schedule: 'weekly_friday', syncStudents: false,
+          simulation: this.simulationMode, concurrency: this.concurrency,
+        });
+      } catch (e) {
+        this.logger.error('Weekly sync failed', { error: e instanceof Error ? e.message : String(e) });
+      }
+    }, { timezone: 'America/Bogota' });
 
     this.logger.info('Nightly sync scheduler started', {
       cron: this.cronExpression,
@@ -51,6 +65,8 @@ export class NightlySyncScheduler {
 
   stop(): void {
     this.task?.stop();
+    this.weeklyTask?.stop();
+    this.weeklyTask = null;
     this.task = null;
   }
 }
