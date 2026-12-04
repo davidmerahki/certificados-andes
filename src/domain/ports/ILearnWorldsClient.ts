@@ -2,6 +2,7 @@ export interface LwUser {
   id: string;
   email: string;
   username?: string;
+  identityDocument?: string;
   firstName: string;
   lastName: string;
   tags?: string[];

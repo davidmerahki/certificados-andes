@@ -3,6 +3,12 @@ import { LearnWorldsHttpClient } from '../../src/infrastructure/external/learnwo
 const client = new LearnWorldsHttpClient({ baseUrl: 'https://example.test', accessToken: 'test' });
 afterEach(() => vi.unstubAllGlobals());
 describe('LearnWorlds production response mapping', () => {
+  it('retrieves the identity document without exposing other profile fields', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ id: 'u', email: 'user@example.test', fields: { cf_cduladeciudadanaodocumentodeidentificacin: 'document-test', unrelated: 'private' } }))));
+    const user = await client.getUser('u');
+    expect(user?.identityDocument).toBe('document-test');
+    expect(user).not.toHaveProperty('fields');
+  });
   it('maps dated assessment submissions and preserves pagination without accepting anonymous responses', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: [
       { user_id: 'u', grade: 67, submittedTimestamp: 1793374923 },

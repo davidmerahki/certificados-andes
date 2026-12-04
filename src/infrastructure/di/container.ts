@@ -46,6 +46,8 @@ import { QueryEmissionStatusUseCase } from '../../application/use-cases/certific
 import { RetryFailedEmissionUseCase } from '../../application/use-cases/certification/RetryFailedEmissionUseCase';
 import { QueryCertificationHistoryUseCase } from '../../application/use-cases/certification/QueryCertificationHistoryUseCase';
 import { GenerateSyncReportUseCase } from '../../application/use-cases/reports/GenerateSyncReportUseCase';
+import { MongoNameReviewQueue } from '../persistence/mongoose/repositories/MongoNameReviewQueue';
+import { INameReviewQueue } from '../../domain/ports/INameReviewQueue';
 
 /**
  * Explicit composition root — no global DI container magic.
@@ -92,6 +94,7 @@ export interface ContainerOverrides {
   progress?: IAcademicProgressRepository;
   certifications?: ICertificationRepository;
   syncRuns?: ISyncRunRepository;
+  nameReviews?: INameReviewQueue;
 }
 
 export function createContainer(overrides: ContainerOverrides = {}): ApplicationContainer {
@@ -146,6 +149,7 @@ export function createContainer(overrides: ContainerOverrides = {}): Application
     students,
     certifications,
     eligibility,
+    overrides.nameReviews ?? new MongoNameReviewQueue(learnWorlds),
   );
   const simulateEmissions = new SimulateEmissionsUseCase(
     identifyEligible,

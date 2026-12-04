@@ -7,6 +7,8 @@ import { IStudentRepository } from '../../../domain/repositories/IStudentReposit
 import { ICertificationRepository } from '../../../domain/repositories/ICertificationRepository';
 import { EligibilityService } from '../../../domain/services/EligibilityService';
 import { defaultCycle } from '../../../domain/value-objects/CertificationIdentity';
+import { INameReviewQueue } from '../../../domain/ports/INameReviewQueue';
+import { certificateNameIssues } from '../../../domain/services/CertificateNameService';
 
 export interface EligibleCandidate {
   student: Student;
@@ -22,6 +24,7 @@ export class IdentifyEligibleStudentsUseCase {
     private readonly students: IStudentRepository,
     private readonly certifications: ICertificationRepository,
     private readonly eligibility: EligibilityService,
+    private readonly nameReviews?: INameReviewQueue,
   ) {}
 
   async execute(
@@ -57,6 +60,18 @@ export class IdentifyEligibleStudentsUseCase {
         course,
         existingCertification: existing,
       });
+
+      if (course.eligibilityRules.requireValidCertificateName) {
+        const issues = certificateNameIssues(student.fullName, student.email);
+        if (!issues.length) {
+          await this.nameReviews?.resolve(course.id, student.id);
+        } else {
+          const otherwiseEligible = this.eligibility.evaluateStudentRules(student, {
+            ...course.eligibilityRules, requireValidCertificateName: false,
+          }).eligible && this.eligibility.evaluateCompletion(progress, course.completionRequirements).eligible;
+          if (otherwiseEligible && !existing?.isTerminalSuccess()) await this.nameReviews?.flag(course.id, student, issues);
+        }
+      }
 
       if (result.eligible) {
         candidates.push({ student, progress, course, certificationCycle });

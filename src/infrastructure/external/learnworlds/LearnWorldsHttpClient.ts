@@ -159,6 +159,8 @@ export class LearnWorldsHttpClient implements ILearnWorldsClient {
       id: String(u.id ?? ''),
       email: String(u.email ?? ''),
       username: u.username ? String(u.username) : undefined,
+      identityDocument: typeof (u.fields as Record<string, unknown> | undefined)?.cf_cduladeciudadanaodocumentodeidentificacin === 'string'
+        ? String((u.fields as Record<string, unknown>).cf_cduladeciudadanaodocumentodeidentificacin) : undefined,
       firstName: String(u.first_name ?? u.firstName ?? ''),
       lastName: String(u.last_name ?? u.lastName ?? ''),
       tags: Array.isArray(u.tags) ? u.tags.map(String) : [],

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createTestRepos } from '../helpers/InMemoryRepositories';
 import { CourseConfig } from '../../src/domain/entities/CourseConfig';
 import { createContainer } from '../../src/infrastructure/di/container';
@@ -24,6 +24,36 @@ async function setup(email = 'student@example.test', passed = 8) {
   return { d, c, course };
 }
 describe('Hipotiroidismo rules', () => {
+  it('holds a suspicious name, queues review and emits once after correction on the next synchronization', async () => {
+    const { d, course } = await setup();
+    course.updateConfiguration({ eligibilityRules: { ...course.eligibilityRules, requireValidCertificateName: true } });
+    await d.courses.save(course);
+    const reviews = { flag: vi.fn().mockResolvedValue(undefined), resolve: vi.fn().mockResolvedValue(undefined) };
+    const c = createContainer({ ...d, nameReviews: reviews });
+    d.learnWorlds.courseUsers.set('lw-hypo', [{ id: 'user', email: 'student@example.test', firstName: 'marthamariazavaleta', lastName: 'Tulumba' }]);
+    await c.useCases.runSynchronization.execute({ simulation: false, syncStudents: false });
+    expect(d.pok.emissions).toHaveLength(0);
+    expect(reviews.flag).toHaveBeenCalledTimes(1);
+    const student = await d.students.findByLearnWorldsUserId('user');
+    await expect(c.useCases.emitCredential.execute({ studentId: student!.id, courseConfigId: course.id })).rejects.toThrow('12 letras');
+    d.learnWorlds.courseUsers.set('lw-hypo', [{ id: 'user', email: 'student@example.test', firstName: 'MarthaMaria', lastName: 'Zavaleta Tulumba' }]);
+    await c.useCases.runSynchronization.execute({ simulation: false, syncStudents: false });
+    expect(reviews.resolve).toHaveBeenCalledWith(course.id, student!.id);
+    expect(d.pok.emissions).toHaveLength(1);
+    expect(d.pok.emissions[0].receiver.firstName).toBe('Martha Maria');
+    await c.useCases.runSynchronization.execute({ simulation: false, syncStudents: false });
+    expect(d.pok.emissions).toHaveLength(1);
+  });
+  it('does not queue excluded team members for name correction', async () => {
+    const { d, course } = await setup('ruth@merahki.ai');
+    course.updateConfiguration({ eligibilityRules: { ...course.eligibilityRules, requireValidCertificateName: true } });
+    await d.courses.save(course);
+    const reviews = { flag: vi.fn(), resolve: vi.fn() };
+    const c = createContainer({ ...d, nameReviews: reviews });
+    await c.useCases.runSynchronization.execute({ simulation: false, syncStudents: false });
+    expect(reviews.flag).not.toHaveBeenCalled();
+    expect(d.pok.emissions).toHaveLength(0);
+  });
   it('uses the best attempt, sends the complete title-cased name and actual completion month in Colombia, and emits once', async () => {
     const { d, c } = await setup();
     const result = await c.useCases.runSynchronization.execute({ simulation: false, syncStudents: false });

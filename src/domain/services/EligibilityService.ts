@@ -5,6 +5,7 @@ import { Certification } from '../entities/Certification';
 import { CompletionRequirements } from '../value-objects/CompletionRequirements';
 import { EligibilityRules } from '../value-objects/EligibilityRules';
 import { assessmentCompletionDate } from './AssessmentHistoryService';
+import { certificateNameIssues } from './CertificateNameService';
 
 export interface EligibilityResult {
   eligible: boolean;
@@ -67,6 +68,7 @@ export class EligibilityService {
   ): EligibilityResult {
     const reasons: string[] = [];
     const email = student.email.trim().toLowerCase();
+    if (rules.requireValidCertificateName) reasons.push(...certificateNameIssues(student.fullName, student.email));
     const domain = email.split('@')[1];
     if ((rules.excludedEmails ?? []).some(e => e.trim().toLowerCase() === email) ||
         (rules.excludedEmailDomains ?? []).some(d => d.toLowerCase().replace(/^@/, '') === domain)) {

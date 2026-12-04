@@ -4,6 +4,7 @@ import { createAdminAuth } from '../middlewares/auth';
 import { CourseController } from '../controllers/CourseController';
 import { SyncController } from '../controllers/SyncController';
 import { CertificationController } from '../controllers/CertificationController';
+import { NameReviewModel } from '../../../infrastructure/persistence/mongoose/models/NameReviewModel';
 
 export function createApiRouter(container: ApplicationContainer): Router {
   const router = Router();
@@ -58,6 +59,13 @@ export function createApiRouter(container: ApplicationContainer): Router {
   });
 
   // Courses (admin)
+  router.get('/name-reviews', auth, async (req, res, next) => {
+    try {
+      const filter = typeof req.query.courseId === 'string' ? { courseId: req.query.courseId } : {};
+      const records = await NameReviewModel.find({ ...filter, status: { $ne: 'resolved' } }).sort({ updatedAt: -1 }).limit(500).lean();
+      res.json({ success: true, data: records });
+    } catch (error) { next(error); }
+  });
   router.post('/courses', auth, courses.register);
   router.get('/courses', auth, courses.list);
   router.get('/courses/:id', auth, courses.get);

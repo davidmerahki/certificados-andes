@@ -15,6 +15,7 @@ import { TemplateCompatibilityService } from '../../../domain/services/TemplateC
 import { IAcademicProgressRepository } from '../../../domain/repositories/IAcademicProgressRepository';
 import { EligibilityService } from '../../../domain/services/EligibilityService';
 import { certificateStudent, certificateEmissionDate, courseCompletionDate, formatCompletionMonthYear } from '../../../domain/services/CertificatePresentationService';
+import { certificateNameIssues } from '../../../domain/services/CertificateNameService';
 
 export interface EmitCredentialInput {
   studentId: string;
@@ -52,6 +53,10 @@ export class EmitCredentialUseCase {
     }
 
     const academicProgress = await this.progress?.findByStudentAndCourse(student.id, course.id) ?? null;
+    if (course.eligibilityRules.requireValidCertificateName) {
+      const issues = certificateNameIssues(student.fullName, student.email);
+      if (issues.length) throw new ValidationError(issues.join('; '));
+    }
     const isTest = input.testEmission === true &&
       student.email === course.deliveryConfig.testRecipientEmail?.trim().toLowerCase();
     if (input.testEmission && !isTest) throw new ValidationError('Test recipient is not configured for this course');

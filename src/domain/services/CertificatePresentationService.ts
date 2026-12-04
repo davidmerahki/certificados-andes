@@ -3,11 +3,12 @@ import { CourseConfig } from '../entities/CourseConfig';
 import { Student } from '../entities/Student';
 import { assessmentCompletionDate } from './AssessmentHistoryService';
 import { ValidationError } from '../errors/DomainError';
+import { separateCertificateName } from './CertificateNameService';
 
 export function certificateStudent(student: Student, course: CourseConfig): Student {
   if (course.deliveryConfig.nameFormat !== 'title_case') return student;
   const connectors = new Set(['de', 'del', 'la', 'las', 'los', 'y']);
-  const titleCase = (name: string) => name.normalize('NFC').trim().replace(/\s+/gu, ' ').toLocaleLowerCase('es-CO')
+  const titleCase = (name: string) => separateCertificateName(name).toLocaleLowerCase('es-CO')
     .replace(/\p{L}[\p{L}\p{M}]*/gu, word => connectors.has(word) ? word : word[0].toLocaleUpperCase('es-CO') + word.slice(1));
   return Student.reconstitute({ ...student.toProps(), firstName: titleCase(student.firstName), lastName: titleCase(student.lastName) });
 }

@@ -1,6 +1,7 @@
 export interface EligibilityRules {
   requireEmail: boolean;
   requireFullName: boolean;
+  requireValidCertificateName?: boolean;
   excludeTags: string[];
   includeOnlyTags: string[];
   excludedEmails?: string[];

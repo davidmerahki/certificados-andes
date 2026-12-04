@@ -17,6 +17,7 @@ export interface CourseConfigDocument extends Omit<Document, '_id'> {
   eligibilityRules: {
     requireEmail: boolean;
     requireFullName: boolean;
+    requireValidCertificateName?: boolean;
     excludeTags: string[];
     includeOnlyTags: string[];
     excludedEmails?: string[];
@@ -74,6 +75,7 @@ const CourseConfigSchema = new Schema<CourseConfigDocument>(
     eligibilityRules: {
       requireEmail: { type: Boolean, default: true },
       requireFullName: { type: Boolean, default: true },
+      requireValidCertificateName: Boolean,
       excludeTags: { type: [String], default: [] },
       includeOnlyTags: { type: [String], default: [] },
       excludedEmails: { type: [String], default: [] },
