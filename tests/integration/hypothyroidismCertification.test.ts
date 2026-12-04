@@ -100,6 +100,17 @@ describe('Hipotiroidismo rules', () => {
     expect(run.courseResults[0].errors.join()).toContain('date field');
     expect(d.pok.emissions).toHaveLength(0);
   });
+  it('uses the approved day/month/year format from the actual final pass without requiring a custom date field', async () => {
+    const { d, c, course } = await setup();
+    course.updateConfiguration({ deliveryConfig: { ...course.deliveryConfig, completionDateField: undefined, completionDateFormat: 'date' } });
+    await d.courses.save(course);
+    d.pok.templates.set('hypo-template', { id: 'hypo-template', name: 'Hipotiroidismo', fields: [] });
+    const run = await c.useCases.runSynchronization.execute({ simulation: false, syncStudents: false });
+    expect(run.totalEmitted).toBe(1);
+    expect(d.pok.emissions[0].credential.emissionDate).toBe('2027-01-01T04:30:00.000Z');
+    expect(d.pok.emissions[0].customParameters).toEqual({});
+    expect(d.pok.emissions[0].pageId).toBe('merck-page');
+  });
   it('does not invent completion dates', async () => {
     const { course } = await setup();
     const exams = summarizeAssessmentAttempts(units.map(unitId => ({ userId: 'user', unitId, grade: 100 })), units, 67).get('user')!;

@@ -136,7 +136,7 @@ export class EmitCredentialUseCase {
       if (template) {
         const compat = this.compatibility.evaluate(template, recipient, course);
         // This field is populated exclusively from LearnWorlds assessment dates.
-        if (course.deliveryConfig.completionDateField && monthYear) {
+        if (course.deliveryConfig.completionDateField && course.deliveryConfig.completionDateFormat !== 'date' && monthYear) {
           const field = template.fields.find(f => f.id === course.deliveryConfig.completionDateField);
           if (!field && !(isTest && input.testCompletionDate)) throw new ValidationError('Completion date field is missing from the POK template');
           if (field) {

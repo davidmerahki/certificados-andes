@@ -71,7 +71,9 @@ export class SyncEnrollmentsUseCase {
 
       if (batch.data.length === 0) break;
 
-      for (const lwUser of batch.data) {
+      // Bound database/network work so larger courses fit within a serverless run.
+      for (let start = 0; start < batch.data.length; start += 3) {
+        await Promise.all(batch.data.slice(start, start + 3).map(async lwUser => {
         try {
           let student = await this.students.findByLearnWorldsUserId(lwUser.id);
           if (student) {
@@ -122,6 +124,7 @@ export class SyncEnrollmentsUseCase {
           const msg = e instanceof Error ? e.message : String(e);
           errors.push(`Student ${lwUser.id}: ${msg}`);
         }
+        }));
       }
 
       if (page >= batch.totalPages) break;

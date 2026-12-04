@@ -17,7 +17,7 @@ export function completionMonthYear(progress: AcademicProgress | null, course: C
 }
 
 export function courseCompletionDate(progress: AcademicProgress | null, course: CourseConfig): Date | undefined {
-  if (!course.deliveryConfig.completionDateField) return undefined;
+  if (!course.deliveryConfig.completionDateField && course.deliveryConfig.completionDateFormat !== 'date') return undefined;
   const required = course.completionRequirements.requiredAssessments;
   const date = progress && required
     ? assessmentCompletionDate(progress.assessments, required.unitIds, required.minScorePercent) : null;

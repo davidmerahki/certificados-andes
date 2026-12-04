@@ -28,6 +28,7 @@ export interface CourseConfigDocument extends Omit<Document, '_id'> {
     tags: string[];
     nameFormat?: 'original' | 'title_case';
     completionDateField?: string;
+    completionDateFormat?: 'month_year' | 'date';
     completionTimeZone?: string;
     testRecipientEmail?: string;
     pokPageId?: string;
@@ -84,6 +85,7 @@ const CourseConfigSchema = new Schema<CourseConfigDocument>(
       tags: { type: [String], default: [] },
       nameFormat: { type: String, enum: ['original', 'title_case'] },
       completionDateField: String,
+      completionDateFormat: { type: String, enum: ['month_year', 'date'] },
       completionTimeZone: String,
       testRecipientEmail: String,
       pokPageId: String,

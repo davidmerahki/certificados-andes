@@ -19,6 +19,7 @@ export interface LearnWorldsConfig {
  * Domain/application never import this class — only the composition root does.
  */
 export class LearnWorldsHttpClient implements ILearnWorldsClient {
+  private nextRequestAt = 0;
   constructor(private readonly config: LearnWorldsConfig) {}
 
   async listAssessmentAttempts(unitId: string, page = 1): Promise<Paginated<LwAssessmentAttempt>> {
@@ -174,6 +175,11 @@ export class LearnWorldsHttpClient implements ILearnWorldsClient {
       headers['Lw-Client'] = this.config.clientId;
     }
 
+    // Shared by every course in this container; stay below 30 API requests per 10s.
+    const slot = Math.max(Date.now(), this.nextRequestAt);
+    this.nextRequestAt = slot + 350;
+    const delay = slot - Date.now();
+    if (delay > 0) await new Promise(resolve => setTimeout(resolve, delay));
     const res = await fetch(url, { headers, signal: AbortSignal.timeout(30_000) });
     if (!res.ok) {
       const body = await res.text();

@@ -125,7 +125,7 @@ export class EligibilityService {
       input.course.completionRequirements,
     );
     reasons.push(...completion.reasons);
-    if (input.course.deliveryConfig.completionDateField) {
+    if (input.course.deliveryConfig.completionDateField || input.course.deliveryConfig.completionDateFormat === 'date') {
       const required = input.course.completionRequirements.requiredAssessments;
       if (!required || !assessmentCompletionDate(input.progress.assessments, required.unitIds, required.minScorePercent)) {
         reasons.push('Verified assessment completion date is required');
