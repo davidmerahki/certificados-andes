@@ -5,6 +5,7 @@ import {
   LwProgress,
   LwCourse,
   Paginated,
+  LwAssessmentAttempt,
 } from '../../../domain/ports/ILearnWorldsClient';
 
 export interface LearnWorldsConfig {
@@ -20,6 +21,27 @@ export interface LearnWorldsConfig {
 export class LearnWorldsHttpClient implements ILearnWorldsClient {
   constructor(private readonly config: LearnWorldsConfig) {}
 
+  async listAssessmentAttempts(unitId: string, page = 1): Promise<Paginated<LwAssessmentAttempt>> {
+    const json = await this.get<{
+      data?: Array<Record<string, unknown>>;
+      meta?: { page?: number; totalPages?: number; totalItems?: number };
+    }>(`/assessments/${encodeURIComponent(unitId)}/responses?page=${page}`);
+    return {
+      data: (json.data ?? []).filter(a => typeof a.user_id === 'string').map(a => {
+        const timestamp = Number(a.submittedTimestamp);
+        return {
+          userId: String(a.user_id), unitId,
+          grade: typeof a.grade === 'number' && Number.isFinite(a.grade) ? a.grade : null,
+          submittedAt: Number.isFinite(timestamp) && timestamp > 0
+            ? new Date(timestamp * 1000).toISOString() : undefined,
+        };
+      }),
+      page: json.meta?.page ?? page,
+      totalPages: json.meta?.totalPages ?? 1,
+      totalItems: json.meta?.totalItems ?? json.data?.length ?? 0,
+    };
+  }
+
   async listUsers(
     page = 1,
     itemsPerPage = 50,
@@ -29,15 +51,17 @@ export class LearnWorldsHttpClient implements ILearnWorldsClient {
       meta?: {
         page?: number;
         total_pages?: number;
+        totalPages?: number;
         total_items?: number;
+        totalItems?: number;
       };
     }>(`/users?page=${page}&itemsPerPage=${itemsPerPage}`);
 
     return {
       data: (json.data ?? []).map((u) => this.mapUser(u)),
       page: json.meta?.page ?? page,
-      totalPages: json.meta?.total_pages ?? 1,
-      totalItems: json.meta?.total_items ?? (json.data?.length ?? 0),
+      totalPages: json.meta?.totalPages ?? json.meta?.total_pages ?? 1,
+      totalItems: json.meta?.totalItems ?? json.meta?.total_items ?? (json.data?.length ?? 0),
     };
   }
 
@@ -86,9 +110,15 @@ export class LearnWorldsHttpClient implements ILearnWorldsClient {
       courseId: String(p.course_id ?? p.courseId ?? ''),
       userId: String(p.user_id ?? userId),
       progressRate: Number(p.progress_rate ?? p.progressRate ?? 0),
-      status: (p.status as LwProgress['status']) ?? 'not_started',
+      status: this.mapProgressStatus(p.status, Number(p.progress_rate ?? p.progressRate ?? 0)),
       completedUnits: Number(p.completed_units ?? p.completedUnits ?? 0),
       totalUnits: Number(p.total_units ?? p.totalUnits ?? 0),
+      assessments: ((p.progress_per_section_unit ?? []) as Array<{ units?: Array<Record<string, unknown>> }>).
+        flatMap(section => section.units ?? []).filter(unit => unit.unit_type === 'assessmentV2').map(unit => ({
+          unitId: String(unit.unit_id ?? ''),
+          completed: unit.unit_status === 'completed',
+          score: typeof unit.score_on_unit === 'number' && Number.isFinite(unit.score_on_unit) ? unit.score_on_unit : null,
+        })),
     }));
   }
 
@@ -102,16 +132,25 @@ export class LearnWorldsHttpClient implements ILearnWorldsClient {
       meta?: {
         page?: number;
         total_pages?: number;
+        totalPages?: number;
         total_items?: number;
+        totalItems?: number;
       };
     }>(`/courses/${courseId}/users?page=${page}&itemsPerPage=${itemsPerPage}`);
 
     return {
       data: (json.data ?? []).map((u) => this.mapUser(u)),
       page: json.meta?.page ?? page,
-      totalPages: json.meta?.total_pages ?? 1,
-      totalItems: json.meta?.total_items ?? (json.data?.length ?? 0),
+      totalPages: json.meta?.totalPages ?? json.meta?.total_pages ?? 1,
+      totalItems: json.meta?.totalItems ?? json.meta?.total_items ?? (json.data?.length ?? 0),
     };
+  }
+
+  private mapProgressStatus(status: unknown, progressRate: number): LwProgress['status'] {
+    if (status === 'completed') return 'completed';
+    if (status === 'not_completed') return progressRate > 0 ? 'in_progress' : 'not_started';
+    if (status === 'in_progress' || status === 'not_started') return status;
+    throw new Error('Unknown LearnWorlds progress status: ' + String(status));
   }
 
   private mapUser(u: Record<string, unknown>): LwUser {
@@ -135,7 +174,7 @@ export class LearnWorldsHttpClient implements ILearnWorldsClient {
       headers['Lw-Client'] = this.config.clientId;
     }
 
-    const res = await fetch(url, { headers });
+    const res = await fetch(url, { headers, signal: AbortSignal.timeout(30_000) });
     if (!res.ok) {
       const body = await res.text();
       const err = new Error(`LearnWorlds ${res.status}: ${body}`) as Error & {

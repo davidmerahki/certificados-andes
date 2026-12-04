@@ -37,11 +37,13 @@ export class PokHttpClient implements IPokClient {
           ?.template?.customParameters ??
         {};
 
-      const fields = Object.entries(customParams).map(([id, meta]) => ({
-        id,
-        label: meta?.label ?? id,
-        required: meta?.required ?? false,
-      }));
+      const fields = Array.isArray(customParams)
+        ? (customParams as Array<{ id: string; name?: string; label?: string; required?: boolean }>).map(meta => ({
+          id: meta.id, label: meta.label ?? meta.name ?? meta.id, required: meta.required ?? true,
+        }))
+        : Object.entries(customParams).map(([id, meta]) => ({
+          id, label: meta?.label ?? id, required: meta?.required ?? false,
+        }));
 
       return {
         id: String(json.id ?? templateId),

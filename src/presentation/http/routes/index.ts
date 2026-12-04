@@ -38,6 +38,8 @@ export function createApiRouter(container: ApplicationContainer): Router {
 
       const run = await container.useCases.runSynchronization.execute({
         simulation: container.config.sync.simulationMode,
+        // Course sync imports its own members; unrelated school users must not block it.
+        syncStudents: false,
         concurrency: container.config.sync.concurrency,
       });
 

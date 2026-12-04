@@ -5,6 +5,8 @@ export interface CompletionRequirements {
   requireCompletedStatus: boolean;
   /** Optional minimum completed units */
   minCompletedUnits?: number;
+  /** When configured, these assessments replace overall progress requirements. */
+  requiredAssessments?: { unitIds: string[]; minScorePercent: number; useBestAttempt?: boolean };
 }
 
 export function defaultCompletionRequirements(): CompletionRequirements {

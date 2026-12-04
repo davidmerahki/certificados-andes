@@ -15,7 +15,22 @@ export interface LwEnrollment {
   created?: number;
 }
 
+export interface LwAssessment {
+  unitId: string;
+  completed: boolean;
+  score: number | null;
+  firstPassedAt?: string;
+}
+
+export interface LwAssessmentAttempt {
+  userId: string;
+  unitId: string;
+  grade: number | null;
+  submittedAt?: string;
+}
+
 export interface LwProgress {
+  assessments?: LwAssessment[];
   courseId: string;
   userId: string;
   progressRate: number;
@@ -38,6 +53,7 @@ export interface Paginated<T> {
 }
 
 export interface ILearnWorldsClient {
+  listAssessmentAttempts(unitId: string, page?: number): Promise<Paginated<LwAssessmentAttempt>>;
   listUsers(page?: number, itemsPerPage?: number): Promise<Paginated<LwUser>>;
   getUser(userId: string): Promise<LwUser | null>;
   getCourse(courseId: string): Promise<LwCourse | null>;

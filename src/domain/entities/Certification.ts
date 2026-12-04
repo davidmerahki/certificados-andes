@@ -148,6 +148,7 @@ export class Certification {
   markPendingEmission(): void {
     assertTransition(this.props.status, CertificationStatuses.PENDING_EMISSION);
     this.props.status = CertificationStatuses.PENDING_EMISSION;
+    this.props.simulated = false;
     this.props.attemptCount += 1;
     this.touch();
   }

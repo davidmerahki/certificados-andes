@@ -10,6 +10,7 @@ export interface EmitCredentialByEmailInput {
   learnWorldsCourseId?: string;
   certificationCycle?: string;
   simulation?: boolean;
+  testEmission?: boolean;
 }
 
 export class EmitCredentialByEmailUseCase {
@@ -50,6 +51,7 @@ export class EmitCredentialByEmailUseCase {
       courseConfigId: course.id,
       certificationCycle: input.certificationCycle,
       simulation: input.simulation,
+      testEmission: input.testEmission,
     });
   }
 }

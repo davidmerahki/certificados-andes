@@ -1,3 +1,4 @@
+import { Student } from '../../../domain/entities/Student';
 import { Enrollment } from '../../../domain/entities/Enrollment';
 import { AcademicProgress } from '../../../domain/entities/AcademicProgress';
 import { CourseConfig } from '../../../domain/entities/CourseConfig';
@@ -7,6 +8,8 @@ import { IStudentRepository } from '../../../domain/repositories/IStudentReposit
 import { ILearnWorldsClient } from '../../../domain/ports/ILearnWorldsClient';
 import { IIdGenerator } from '../../../domain/ports/IIdGenerator';
 import { ILogger } from '../../../domain/ports/ILogger';
+import { LwAssessmentAttempt } from '../../../domain/ports/ILearnWorldsClient';
+import { summarizeAssessmentAttempts } from '../../../domain/services/AssessmentHistoryService';
 
 export interface SyncEnrollmentsResult {
   courseConfigId: string;
@@ -35,6 +38,22 @@ export class SyncEnrollmentsUseCase {
     let enrollmentsUpserted = 0;
     let progressUpserted = 0;
     const errors: string[] = [];
+    const requirements = course.completionRequirements.requiredAssessments;
+    const attempts: LwAssessmentAttempt[] = [];
+    if (requirements?.useBestAttempt) {
+      for (const unitId of requirements.unitIds) {
+        let responsePage = 1;
+        for (;;) {
+          const batch = await this.learnWorlds.listAssessmentAttempts(unitId, responsePage);
+          attempts.push(...batch.data);
+          if (responsePage >= batch.totalPages) break;
+          if (responsePage >= 1000) throw new Error('Assessment history pagination limit reached');
+          responsePage += 1;
+        }
+      }
+    }
+    const assessmentHistory = requirements?.useBestAttempt
+      ? summarizeAssessmentAttempts(attempts, requirements.unitIds, requirements.minScorePercent) : null;
 
     while (page <= maxPages) {
       let batch;
@@ -54,10 +73,20 @@ export class SyncEnrollmentsUseCase {
 
       for (const lwUser of batch.data) {
         try {
-          const student = await this.students.findByLearnWorldsUserId(lwUser.id);
+          let student = await this.students.findByLearnWorldsUserId(lwUser.id);
+          if (student) {
+            student.applySync(lwUser);
+            student = await this.students.save(student);
+          }
           if (!student) {
-            errors.push(`Student not synced yet: ${lwUser.id}`);
-            continue;
+            student = await this.students.upsertByLearnWorldsId(Student.create({
+              id: this.ids.generate(),
+              learnWorldsUserId: lwUser.id,
+              email: lwUser.email,
+              firstName: lwUser.firstName,
+              lastName: lwUser.lastName,
+              tags: lwUser.tags,
+            }));
           }
 
           const enrollment = Enrollment.create({
@@ -84,6 +113,7 @@ export class SyncEnrollmentsUseCase {
               status: courseProgress.status,
               completedUnits: courseProgress.completedUnits,
               totalUnits: courseProgress.totalUnits,
+              assessments: assessmentHistory ? assessmentHistory.get(lwUser.id) ?? [] : courseProgress.assessments,
             });
             await this.progress.upsert(progress);
             progressUpserted += 1;

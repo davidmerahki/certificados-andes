@@ -3,6 +3,8 @@ export interface EligibilityRules {
   requireFullName: boolean;
   excludeTags: string[];
   includeOnlyTags: string[];
+  excludedEmails?: string[];
+  excludedEmailDomains?: string[];
 }
 
 export function defaultEligibilityRules(): EligibilityRules {

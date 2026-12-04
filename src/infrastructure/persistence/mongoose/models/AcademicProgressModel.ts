@@ -9,6 +9,7 @@ export interface AcademicProgressDocument extends Omit<Document, '_id'> {
   status: string;
   completedUnits: number;
   totalUnits: number;
+  assessments?: { unitId: string; completed: boolean; score: number | null; firstPassedAt?: string }[];
   syncedAt: Date;
 }
 
@@ -25,6 +26,7 @@ const AcademicProgressSchema = new Schema<AcademicProgressDocument>({
   },
   completedUnits: { type: Number, default: 0 },
   totalUnits: { type: Number, default: 0 },
+  assessments: { type: [{ _id: false, unitId: String, completed: Boolean, score: { type: Number, default: null }, firstPassedAt: String }], default: [] },
   syncedAt: { type: Date, default: Date.now },
 });
 

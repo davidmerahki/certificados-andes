@@ -76,6 +76,7 @@ export function serializeProgress(progress: AcademicProgress) {
     status: p.status,
     completedUnits: p.completedUnits,
     totalUnits: p.totalUnits,
+    assessments: p.assessments ?? [],
     syncedAt: p.syncedAt,
   };
 }

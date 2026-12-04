@@ -160,6 +160,7 @@ export function createContainer(overrides: ContainerOverrides = {}): Application
     ids,
     compatibility,
     logger,
+    progress,
   );
   const ensureStudent = new EnsureStudentFromLearnWorldsUseCase(
     students,

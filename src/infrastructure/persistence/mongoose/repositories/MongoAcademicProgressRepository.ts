@@ -19,6 +19,7 @@ export class MongoAcademicProgressRepository
         status: props.status,
         completedUnits: props.completedUnits,
         totalUnits: props.totalUnits,
+          assessments: props.assessments ?? [],
         syncedAt: props.syncedAt,
       },
       { upsert: true, new: true, setDefaultsOnInsert: true },
@@ -40,6 +41,7 @@ export class MongoAcademicProgressRepository
           status: props.status,
           completedUnits: props.completedUnits,
           totalUnits: props.totalUnits,
+          assessments: props.assessments ?? [],
           syncedAt: new Date(),
         },
         $setOnInsert: { _id: props.id },
@@ -77,6 +79,7 @@ export class MongoAcademicProgressRepository
       status: doc.status as ProgressStatus,
       completedUnits: doc.completedUnits,
       totalUnits: doc.totalUnits,
+      assessments: doc.assessments ?? [],
       syncedAt: doc.syncedAt,
     });
   }

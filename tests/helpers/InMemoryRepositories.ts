@@ -22,6 +22,7 @@ import {
   LwProgress,
   LwCourse,
   Paginated,
+  LwAssessmentAttempt,
 } from '../../src/domain/ports/ILearnWorldsClient';
 import {
   IPokClient,
@@ -323,6 +324,11 @@ export class SilentLogger implements ILogger {
 }
 
 export class FakeLearnWorldsClient implements ILearnWorldsClient {
+  assessmentAttempts: LwAssessmentAttempt[] = [];
+  async listAssessmentAttempts(unitId: string, page = 1): Promise<Paginated<LwAssessmentAttempt>> {
+    const rows = this.assessmentAttempts.filter(a => a.unitId === unitId);
+    return { data: rows.slice((page - 1) * 20, page * 20), page, totalPages: Math.max(1, Math.ceil(rows.length / 20)), totalItems: rows.length };
+  }
   users: LwUser[] = [];
   courses = new Map<string, LwCourse>();
   enrollmentsByUser = new Map<string, LwEnrollment[]>();

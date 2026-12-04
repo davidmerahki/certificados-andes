@@ -12,17 +12,24 @@ export interface CourseConfigDocument extends Omit<Document, '_id'> {
     minProgressPercent: number;
     requireCompletedStatus: boolean;
     minCompletedUnits?: number;
+    requiredAssessments?: { unitIds: string[]; minScorePercent: number; useBestAttempt?: boolean };
   };
   eligibilityRules: {
     requireEmail: boolean;
     requireFullName: boolean;
     excludeTags: string[];
     includeOnlyTags: string[];
+    excludedEmails?: string[];
+    excludedEmailDomains?: string[];
   };
   deliveryConfig: {
     sendEmail: boolean;
     locale?: string;
     tags: string[];
+    nameFormat?: 'original' | 'title_case';
+    completionDateField?: string;
+    completionTimeZone?: string;
+    testRecipientEmail?: string;
   };
   recertificationPolicy: {
     enabled: boolean;
@@ -57,17 +64,27 @@ const CourseConfigSchema = new Schema<CourseConfigDocument>(
       minProgressPercent: { type: Number, default: 100 },
       requireCompletedStatus: { type: Boolean, default: true },
       minCompletedUnits: Number,
+      requiredAssessments: {
+        type: new Schema({ unitIds: { type: [String], required: true }, minScorePercent: { type: Number, required: true, min: 0, max: 100 }, useBestAttempt: Boolean }, { _id: false }),
+        default: undefined,
+      },
     },
     eligibilityRules: {
       requireEmail: { type: Boolean, default: true },
       requireFullName: { type: Boolean, default: true },
       excludeTags: { type: [String], default: [] },
       includeOnlyTags: { type: [String], default: [] },
+      excludedEmails: { type: [String], default: [] },
+      excludedEmailDomains: { type: [String], default: [] },
     },
     deliveryConfig: {
       sendEmail: { type: Boolean, default: true },
       locale: String,
       tags: { type: [String], default: [] },
+      nameFormat: { type: String, enum: ['original', 'title_case'] },
+      completionDateField: String,
+      completionTimeZone: String,
+      testRecipientEmail: String,
     },
     recertificationPolicy: {
       enabled: { type: Boolean, default: false },

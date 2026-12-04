@@ -12,6 +12,9 @@ import {
 } from '../../../domain/errors/DomainError';
 import { defaultCycle } from '../../../domain/value-objects/CertificationIdentity';
 import { TemplateCompatibilityService } from '../../../domain/services/TemplateCompatibilityService';
+import { IAcademicProgressRepository } from '../../../domain/repositories/IAcademicProgressRepository';
+import { EligibilityService } from '../../../domain/services/EligibilityService';
+import { certificateStudent, completionMonthYear } from '../../../domain/services/CertificatePresentationService';
 
 export interface EmitCredentialInput {
   studentId: string;
@@ -19,6 +22,8 @@ export interface EmitCredentialInput {
   certificationCycle?: string;
   /** If true, do not call POK — mark as simulated */
   simulation?: boolean;
+  /** Admin-only explicit exception for the configured internal visual-test recipient. */
+  testEmission?: boolean;
 }
 
 export class EmitCredentialUseCase {
@@ -30,6 +35,7 @@ export class EmitCredentialUseCase {
     private readonly ids: IIdGenerator,
     private readonly compatibility: TemplateCompatibilityService,
     private readonly logger: ILogger,
+    private readonly progress?: IAcademicProgressRepository,
   ) {}
 
   async execute(input: EmitCredentialInput): Promise<Certification> {
@@ -42,6 +48,24 @@ export class EmitCredentialUseCase {
     if (!course.hasTemplate()) {
       throw new ValidationError('Course has no POK template');
     }
+
+    const academicProgress = await this.progress?.findByStudentAndCourse(student.id, course.id) ?? null;
+    const isTest = input.testEmission === true &&
+      student.email === course.deliveryConfig.testRecipientEmail?.trim().toLowerCase();
+    if (input.testEmission && !isTest) throw new ValidationError('Test recipient is not configured for this course');
+    if (course.completionRequirements.requiredAssessments?.useBestAttempt && !isTest) {
+      if (!academicProgress) throw new ValidationError('Verified academic progress is required');
+      const eligibility = new EligibilityService().evaluate({ student, progress: academicProgress, course });
+      if (!eligibility.eligible) throw new ValidationError(eligibility.reasons.join('; '));
+      if (!course.recertificationPolicy.enabled) {
+        const history = await this.certifications.findByStudent(student.id);
+        if (history.some(c => c.courseConfigId === course.id && c.isTerminalSuccess())) {
+          throw new ConflictError('Certification already issued for this one-time course');
+        }
+      }
+    }
+    const recipient = certificateStudent(student, course);
+    const monthYear = completionMonthYear(academicProgress, course);
 
     let cert = await this.certifications.findByIdentity(
       student.id,
@@ -89,7 +113,7 @@ export class EmitCredentialUseCase {
       return cert;
     }
 
-    if (!cert.canEmit() && cert.status !== 'pending_emission') {
+    if (!cert.canEmit() && cert.status !== 'pending_emission' && cert.status !== 'failed') {
       throw new ConflictError(`Cannot emit certification in status ${cert.status}`);
     }
 
@@ -105,21 +129,31 @@ export class EmitCredentialUseCase {
       const template = await this.pok.getTemplate(course.pokTemplateId!);
       let customParameters: Record<string, string> | undefined;
       if (template) {
-        const compat = this.compatibility.evaluate(template, student, course);
+        const compat = this.compatibility.evaluate(template, recipient, course);
+        // This field is populated exclusively from LearnWorlds assessment dates.
+        if (course.deliveryConfig.completionDateField && monthYear) {
+          const field = template.fields.find(f => f.id === course.deliveryConfig.completionDateField);
+          if (!field) throw new ValidationError('Completion date field is missing from the POK template');
+          compat.availableMappings[field.id] = monthYear;
+          compat.missingFields = compat.missingFields.filter(label => label !== field.label);
+          compat.compatible = compat.missingFields.length === 0;
+        }
         if (!compat.compatible) {
           throw new ValidationError(
             `Template incompatible: ${compat.missingFields.join(', ')}`,
           );
         }
         customParameters = compat.availableMappings;
+      } else {
+        throw new ValidationError('POK template is inaccessible');
       }
 
       const result = await this.pok.emitCredential({
         templateId: course.pokTemplateId!,
         receiver: {
           email: student.email,
-          firstName: student.firstName,
-          lastName: student.lastName,
+          firstName: recipient.firstName,
+          lastName: recipient.lastName,
         },
         credential: {
           title: course.name,

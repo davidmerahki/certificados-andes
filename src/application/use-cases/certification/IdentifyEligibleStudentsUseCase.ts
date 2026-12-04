@@ -39,6 +39,12 @@ export class IdentifyEligibleStudentsUseCase {
       );
       if (!student || !progress) continue;
 
+      // A one-time course must also honor credentials issued in legacy manual cycles.
+      if (!course.recertificationPolicy.enabled) {
+        const history = await this.certifications.findByStudent(student.id);
+        if (history.some(cert => cert.courseConfigId === course.id && cert.isTerminalSuccess())) continue;
+      }
+
       const existing = await this.certifications.findByIdentity(
         student.id,
         course.id,

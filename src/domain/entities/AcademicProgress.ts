@@ -1,3 +1,5 @@
+import { LwAssessment } from '../ports/ILearnWorldsClient';
+
 export type ProgressStatus = 'not_started' | 'in_progress' | 'completed';
 
 export interface AcademicProgressProps {
@@ -9,6 +11,7 @@ export interface AcademicProgressProps {
   status: ProgressStatus;
   completedUnits: number;
   totalUnits: number;
+  assessments?: LwAssessment[];
   syncedAt: Date;
 }
 
@@ -24,6 +27,7 @@ export class AcademicProgress {
     status: ProgressStatus;
     completedUnits: number;
     totalUnits: number;
+  assessments?: LwAssessment[];
   }): AcademicProgress {
     return new AcademicProgress({
       ...input,
@@ -68,6 +72,10 @@ export class AcademicProgress {
     return this.props.totalUnits;
   }
 
+  get assessments(): LwAssessment[] {
+    return this.props.assessments ?? [];
+  }
+
   get syncedAt(): Date {
     return this.props.syncedAt;
   }
@@ -77,11 +85,13 @@ export class AcademicProgress {
     status: ProgressStatus;
     completedUnits: number;
     totalUnits: number;
+  assessments?: LwAssessment[];
   }): void {
     this.props.progressRate = Math.max(0, Math.min(100, data.progressRate));
     this.props.status = data.status;
     this.props.completedUnits = data.completedUnits;
     this.props.totalUnits = data.totalUnits;
+    this.props.assessments = data.assessments;
     this.props.syncedAt = new Date();
   }
 

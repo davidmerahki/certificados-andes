@@ -60,6 +60,7 @@ export class TemplateCompatibilityService {
   private resolveFieldKey(field: PokTemplateField): string {
     const label = (field.label || field.id).toLowerCase().replace(/\s+/g, '');
     if (label.includes('email')) return 'email';
+    if (label.includes('fullname') || label.includes('nombrecompleto')) return 'fullName';
     if (label.includes('firstname') || label.includes('nombre')) return 'firstName';
     if (label.includes('lastname') || label.includes('apellido')) return 'lastName';
     if (label.includes('fullname') || label.includes('nombrecompleto')) {

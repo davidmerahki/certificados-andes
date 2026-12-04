@@ -4,6 +4,7 @@ import { CourseConfig } from '../entities/CourseConfig';
 import { Certification } from '../entities/Certification';
 import { CompletionRequirements } from '../value-objects/CompletionRequirements';
 import { EligibilityRules } from '../value-objects/EligibilityRules';
+import { assessmentCompletionDate } from './AssessmentHistoryService';
 
 export interface EligibilityResult {
   eligible: boolean;
@@ -20,6 +21,20 @@ export class EligibilityService {
     requirements: CompletionRequirements,
   ): EligibilityResult {
     const reasons: string[] = [];
+
+    if (requirements.requiredAssessments) {
+      const { unitIds, minScorePercent } = requirements.requiredAssessments;
+      if (!unitIds.length || !Number.isFinite(minScorePercent) || minScorePercent < 0 || minScorePercent > 100) {
+        return { eligible: false, reasons: ['Invalid assessment completion requirements'] };
+      }
+      for (const unitId of unitIds) {
+        const assessment = progress.assessments.find(a => a.unitId === unitId);
+        if (!assessment?.completed || assessment.score === null || !Number.isFinite(assessment.score) || assessment.score < minScorePercent) {
+          reasons.push('Required assessment not passed: ' + unitId);
+        }
+      }
+      return { eligible: reasons.length === 0, reasons };
+    }
 
     if (progress.progressRate < requirements.minProgressPercent) {
       reasons.push(
@@ -51,6 +66,12 @@ export class EligibilityService {
     rules: EligibilityRules,
   ): EligibilityResult {
     const reasons: string[] = [];
+    const email = student.email.trim().toLowerCase();
+    const domain = email.split('@')[1];
+    if ((rules.excludedEmails ?? []).some(e => e.trim().toLowerCase() === email) ||
+        (rules.excludedEmailDomains ?? []).some(d => d.toLowerCase().replace(/^@/, '') === domain)) {
+      reasons.push('Email excluded from certification');
+    }
 
     if (rules.requireEmail && !student.email?.includes('@')) {
       reasons.push('Valid email is required');
@@ -104,6 +125,12 @@ export class EligibilityService {
       input.course.completionRequirements,
     );
     reasons.push(...completion.reasons);
+    if (input.course.deliveryConfig.completionDateField) {
+      const required = input.course.completionRequirements.requiredAssessments;
+      if (!required || !assessmentCompletionDate(input.progress.assessments, required.unitIds, required.minScorePercent)) {
+        reasons.push('Verified assessment completion date is required');
+      }
+    }
 
     const studentRules = this.evaluateStudentRules(
       input.student,
