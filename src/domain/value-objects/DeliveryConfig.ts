@@ -6,6 +6,7 @@ export interface DeliveryConfig {
   completionDateField?: string;
   completionTimeZone?: string;
   testRecipientEmail?: string;
+  pokPageId?: string;
 }
 
 export function defaultDeliveryConfig(): DeliveryConfig {

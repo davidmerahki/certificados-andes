@@ -12,7 +12,7 @@ async function setup(email = 'student@example.test', passed = 8) {
   const course = CourseConfig.create({ id: 'hypo', learnWorldsCourseId: 'lw-hypo', name: 'Hipotiroidismo 360°', pokTemplateId: 'hypo-template',
     completionRequirements: { minProgressPercent: 100, requireCompletedStatus: true, requiredAssessments: { unitIds: units, minScorePercent: 67, useBestAttempt: true } },
     eligibilityRules: { requireEmail: true, requireFullName: true, excludeTags: [], includeOnlyTags: [], excludedEmails: ['mariagmej@gmail.com', 'gabrielsabtiago716@gmail.com'], excludedEmailDomains: ['merahki.ai'] },
-    deliveryConfig: { sendEmail: true, tags: [], nameFormat: 'title_case', completionDateField: 'date-field', testRecipientEmail: 'ruth@merahki.ai' },
+    deliveryConfig: { sendEmail: true, tags: [], nameFormat: 'title_case', completionDateField: 'date-field', testRecipientEmail: 'ruth@merahki.ai', pokPageId: 'merck-page' },
   }); course.activate(); await d.courses.save(course);
   d.learnWorlds.courseUsers.set('lw-hypo', [{ id: 'user', email, firstName: 'maría josé', lastName: 'pérez-gómez' }]);
   d.learnWorlds.progressByUser.set('user', [{ userId: 'user', courseId: 'lw-hypo', progressRate: 100, status: 'completed', completedUnits: 43, totalUnits: 43 }]);
@@ -31,6 +31,7 @@ describe('Hipotiroidismo rules', () => {
     expect(d.pok.emissions[0].receiver).toEqual({ email: 'student@example.test', firstName: 'María José', lastName: 'Pérez-Gómez' });
     expect(d.pok.emissions[0].customParameters).toEqual({ 'full-name': 'María José Pérez-Gómez', 'date-field': 'diciembre de 2026' });
     expect(d.pok.emissions[0].credential.emissionDate).toBe('2027-01-01T04:30:00.000Z');
+    expect(d.pok.emissions[0].pageId).toBe('merck-page');
     await c.useCases.runSynchronization.execute({ simulation: false, syncStudents: false });
     expect(d.pok.emissions).toHaveLength(1);
     const student = await d.students.findByLearnWorldsUserId('user');

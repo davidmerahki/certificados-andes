@@ -74,6 +74,7 @@ export class PokHttpClient implements IPokClient {
         languageTag: 'es-CO',
       },
       customization: {
+        page: request.pageId,
         template: {
           id: request.templateId,
           customParameters: request.customParameters ?? {},

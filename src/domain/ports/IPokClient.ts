@@ -2,6 +2,7 @@ import { PokTemplateDetails } from '../services/TemplateCompatibilityService';
 
 export interface PokEmitRequest {
   templateId: string;
+  pageId?: string;
   receiver: {
     email: string;
     firstName: string;

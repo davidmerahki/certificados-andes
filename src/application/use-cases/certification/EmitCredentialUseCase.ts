@@ -157,6 +157,7 @@ export class EmitCredentialUseCase {
 
       const result = await this.pok.emitCredential({
         templateId: course.pokTemplateId!,
+        pageId: course.deliveryConfig.pokPageId,
         receiver: {
           email: student.email,
           firstName: recipient.firstName,

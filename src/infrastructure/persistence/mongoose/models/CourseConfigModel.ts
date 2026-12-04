@@ -30,6 +30,7 @@ export interface CourseConfigDocument extends Omit<Document, '_id'> {
     completionDateField?: string;
     completionTimeZone?: string;
     testRecipientEmail?: string;
+    pokPageId?: string;
   };
   recertificationPolicy: {
     enabled: boolean;
@@ -85,6 +86,7 @@ const CourseConfigSchema = new Schema<CourseConfigDocument>(
       completionDateField: String,
       completionTimeZone: String,
       testRecipientEmail: String,
+      pokPageId: String,
     },
     recertificationPolicy: {
       enabled: { type: Boolean, default: false },
